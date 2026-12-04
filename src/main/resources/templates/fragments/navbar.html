@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <!-- Navbar Fragment -->
+    <nav th:fragment="navbar" class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <!-- Brand -->
+                    <a href="/dashboard" class="flex items-center space-x-3">
+                        <svg class="w-10 h-10" viewBox="0 0 100 100" fill="none">
+                            <path d="M48 15 C30 35, 15 55, 18 72 C21 86, 36 94, 52 92 C38 90, 27 78, 30 65 C33 50, 48 30, 48 15 Z" fill="#0d47a1"/>
+                            <path d="M54 22 C51 32, 58 45, 60 55 C62 65, 56 75, 52 82 C58 75, 66 65, 64 50 C62 38, 56 28, 54 22 Z" fill="#d32f2f"/>
+                        </svg>
+                        <div>
+                            <span class="text-xl font-black text-blue-900 tracking-tight">e-STEG</span>
+                            <span class="hidden md:inline-block text-xs font-semibold text-gray-500 ml-2 pl-2 border-l border-gray-300">Portail Abonné</span>
+                        </div>
+                    </a>
+
+                    <!-- Nav Links -->
+                    <div class="hidden md:flex ml-10 space-x-2">
+                        <a href="/dashboard" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+                            <i class="fas fa-chart-line mr-2"></i> Tableau de Bord
+                        </a>
+                        <a href="/factures" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+                            <i class="fas fa-file-invoice-dollar mr-2"></i> Mes Factures
+                        </a>
+                        <a href="/factures/simuler" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+                            <i class="fas fa-calculator mr-2"></i> Simulateur Tarifs
+                        </a>
+                        <a href="/reclamations" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition flex items-center text-gray-700 hover:bg-blue-50 hover:text-blue-700">
+                            <i class="fas fa-headset mr-2"></i> Réclamations
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right Client Info & Logout -->
+                <div class="flex items-center space-x-4">
+                    <div class="hidden sm:flex flex-col text-right">
+                        <span class="text-sm font-bold text-gray-800" th:text="${session.loggedClient != null ? session.loggedClient.prenom + ' ' + session.loggedClient.nom : 'Abonné STEG'}">Abonné</span>
+                        <span class="text-xs text-gray-500 font-mono" th:text="${session.loggedClient != null ? 'CIN: ' + session.loggedClient.cin : ''}">CIN: 08945123</span>
+                    </div>
+                    <a href="/logout" class="p-2.5 rounded-xl bg-gray-100 hover:bg-red-50 hover:text-red-600 text-gray-600 transition" title="Déconnexion">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+</body>
+</html>

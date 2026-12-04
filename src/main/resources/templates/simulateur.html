@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulateur &amp; Algorithme de Calcul • e-STEG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-900 font-sans pb-16">
+
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+
+        <div class="mb-8">
+            <h1 class="text-2xl sm:text-3xl font-black text-gray-900">Simulateur &amp; Algorithme de Calcul STEG</h1>
+            <p class="text-gray-500 text-sm">Entrez les index relevés sur vos compteurs pour simuler et générer votre facture selon le barème officiel par paliers</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Formulaire de saisie des index -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-calculator text-blue-700 mr-2.5"></i> Saisie des Relevés
+                </h2>
+
+                <form action="/factures/simuler" method="POST" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Contrat concerné</label>
+                        <select name="contratId" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                            <option th:each="c : ${contrats}" th:value="${c.idContrat}" th:text="${c.numeroContrat + ' - ' + c.district}"></option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Période de Consommation</label>
+                        <input type="text" name="periode" required value="Octobre - Novembre 2026"
+                               class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                    </div>
+
+                    <!-- Électricité -->
+                    <div class="p-4 bg-blue-50/50 rounded-2xl border border-blue-100">
+                        <span class="text-xs font-bold text-blue-900 uppercase block mb-3 flex items-center">
+                            <i class="fas fa-bolt text-yellow-500 mr-1.5"></i> Compteur Électricité (kWh)
+                        </span>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Ancien Index</label>
+                                <input type="number" id="elec-ancien" name="indexAncienElec" value="12150" required oninput="calculerEnDirect()"
+                                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-mono outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Nouvel Index</label>
+                                <input type="number" id="elec-nouveau" name="indexNouveauElec" value="12420" required oninput="calculerEnDirect()"
+                                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-mono outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gaz -->
+                    <div class="p-4 bg-amber-50/50 rounded-2xl border border-amber-100">
+                        <span class="text-xs font-bold text-amber-900 uppercase block mb-3 flex items-center">
+                            <i class="fas fa-fire text-amber-500 mr-1.5"></i> Compteur Gaz Naturel (m³)
+                        </span>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Ancien Index</label>
+                                <input type="number" id="gaz-ancien" name="indexAncienGaz" value="4500" required oninput="calculerEnDirect()"
+                                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-mono outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Nouvel Index</label>
+                                <input type="number" id="gaz-nouveau" name="indexNouveauGaz" value="4545" required oninput="calculerEnDirect()"
+                                       class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-mono outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-2xl shadow-md transition duration-200 flex items-center justify-center">
+                        <i class="fas fa-file-invoice mr-2"></i> Émettre et Enregistrer la Facture
+                    </button>
+                </form>
+            </div>
+
+            <!-- Résultat et Détail du calcul en direct -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-lg font-bold text-gray-900">Détail du Barème STEG</h2>
+                    <span class="px-3 py-1 bg-green-100 text-green-700 font-bold rounded-xl text-xs">Calcul Officiel</span>
+                </div>
+
+                <div class="space-y-4 text-sm">
+                    <div class="p-4 bg-gray-50 rounded-2xl flex justify-between items-center">
+                        <div>
+                            <span class="font-bold text-gray-800 block">Consommation Électricité</span>
+                            <span class="text-xs text-gray-500" id="resume-kwh">270 kWh consommés</span>
+                        </div>
+                        <span class="text-base font-mono font-bold text-blue-900" id="montant-elec">48.650 DT</span>
+                    </div>
+
+                    <div class="p-4 bg-gray-50 rounded-2xl flex justify-between items-center">
+                        <div>
+                            <span class="font-bold text-gray-800 block">Consommation Gaz Naturel</span>
+                            <span class="text-xs text-gray-500" id="resume-gaz">45 m³ consommés</span>
+                        </div>
+                        <span class="text-base font-mono font-bold text-amber-900" id="montant-gaz">12.045 DT</span>
+                    </div>
+
+                    <div class="p-4 bg-gray-50 rounded-2xl flex justify-between items-center">
+                        <div>
+                            <span class="font-bold text-gray-800 block">Redevances Fixes (Abonnement Élec &amp; Gaz)</span>
+                            <span class="text-xs text-gray-500">4.200 DT + 2.300 DT</span>
+                        </div>
+                        <span class="text-base font-mono font-bold text-gray-800">6.500 DT</span>
+                    </div>
+
+                    <div class="p-4 bg-gray-50 rounded-2xl flex justify-between items-center">
+                        <div>
+                            <span class="font-bold text-gray-800 block">Taxes &amp; TVA (7% énergie + 19% redevances)</span>
+                            <span class="text-xs text-gray-500">TVA + Redevance RTT (2.500) + Timbre (1.000)</span>
+                        </div>
+                        <span class="text-base font-mono font-bold text-gray-800" id="montant-taxes">8.984 DT</span>
+                    </div>
+
+                    <!-- Total Highlight Card -->
+                    <div class="p-6 bg-gradient-to-r from-blue-900 to-indigo-900 rounded-3xl text-white flex justify-between items-center mt-6">
+                        <div>
+                            <span class="text-xs uppercase font-bold text-blue-200 block tracking-wider">Total Net à Payer</span>
+                            <span class="text-sm text-blue-300">Toutes Taxes Comprises (TTC)</span>
+                        </div>
+                        <span class="text-3xl font-black text-yellow-400 font-mono" id="total-ttc">76.179 DT</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function calculerEnDirect() {
+            const eAncien = parseInt(document.getElementById('elec-ancien').value) || 0;
+            const eNouv = parseInt(document.getElementById('elec-nouveau').value) || 0;
+            const gAncien = parseInt(document.getElementById('gaz-ancien').value) || 0;
+            const gNouv = parseInt(document.getElementById('gaz-nouveau').value) || 0;
+
+            const consoElec = Math.max(0, eNouv - eAncien);
+            const consoGaz = Math.max(0, gNouv - gAncien);
+
+            // Elec progressive
+            let mElec = 0;
+            let resteE = consoElec;
+            if (resteE > 0) { const t1 = Math.min(resteE, 50); mElec += t1 * 0.075; resteE -= t1; }
+            if (resteE > 0) { const t2 = Math.min(resteE, 50); mElec += t2 * 0.108; resteE -= t2; }
+            if (resteE > 0) { const t3 = Math.min(resteE, 100); mElec += t3 * 0.176; resteE -= t3; }
+            if (resteE > 0) { const t4 = Math.min(resteE, 100); mElec += t4 * 0.218; resteE -= t4; }
+            if (resteE > 0) { mElec += resteE * 0.350; }
+
+            // Gaz progressive
+            let mGaz = 0;
+            let resteG = consoGaz;
+            if (resteG > 0) { const g1 = Math.min(resteG, 30); mGaz += g1 * 0.231; resteG -= g1; }
+            if (resteG > 0) { const g2 = Math.min(resteG, 30); mGaz += g2 * 0.341; resteG -= g2; }
+            if (resteG > 0) { mGaz += resteG * 0.495; }
+
+            const redevances = 6.500;
+            const tva = (mElec + mGaz) * 0.07 + redevances * 0.19;
+            const rtt = 2.500;
+            const timbre = 1.000;
+            const total = mElec + mGaz + redevances + tva + rtt + timbre;
+
+            document.getElementById('resume-kwh').innerText = consoElec + ' kWh consommés';
+            document.getElementById('montant-elec').innerText = mElec.toFixed(3) + ' DT';
+
+            document.getElementById('resume-gaz').innerText = consoGaz + ' m³ consommés';
+            document.getElementById('montant-gaz').innerText = mGaz.toFixed(3) + ' DT';
+
+            document.getElementById('montant-taxes').innerText = (tva + rtt + timbre).toFixed(3) + ' DT';
+            document.getElementById('total-ttc').innerText = total.toFixed(3) + ' DT';
+        }
+    </script>
+</body>
+</html>

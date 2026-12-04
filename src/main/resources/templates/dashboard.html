@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord • Espace Client e-STEG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-900 font-sans pb-16">
+
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+
+        <!-- Welcome Banner -->
+        <div class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl mb-8 flex flex-col md:flex-row justify-between items-start md:items-center">
+            <div>
+                <span class="px-3 py-1 bg-blue-700/60 border border-blue-400/40 rounded-full text-xs font-semibold uppercase tracking-wider text-blue-200">
+                    Espace Abonné Certifié STEG
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-black mt-2">
+                    Bienvenue, <span th:text="${client.prenom + ' ' + client.nom}">Abonné</span> !
+                </h1>
+                <p class="text-blue-200 text-sm mt-1">
+                    Gérez vos contrats d'électricité &amp; gaz, consultez vos factures et suivez votre consommation mensuelle.
+                </p>
+            </div>
+            <div class="mt-4 md:mt-0 flex space-x-3">
+                <a href="/factures" class="px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-blue-950 font-bold rounded-xl shadow transition flex items-center">
+                    <i class="fas fa-credit-card mr-2"></i> Régler mes factures
+                </a>
+                <a href="/factures/simuler" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl border border-white/20 transition flex items-center">
+                    <i class="fas fa-calculator mr-2"></i> Simulateur
+                </a>
+            </div>
+        </div>
+
+        <!-- 4 Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Total Impayé -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Solde Total à Payer</p>
+                    <p class="text-2xl font-black text-red-600 mt-1" th:text="${totalImpaye + ' DT'}">0.000 DT</p>
+                    <p class="text-xs text-gray-500 mt-1" th:text="${facturesEnAttente + ' facture(s) en attente'}">0 facture</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-xl">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+            </div>
+
+            <!-- Factures Réglées -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Factures Réglées</p>
+                    <p class="text-2xl font-black text-green-600 mt-1" th:text="${facturesPayees}">0</p>
+                    <p class="text-xs text-gray-500 mt-1">Paiements validés</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center text-xl">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+            </div>
+
+            <!-- Contrats Actifs -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Contrats Actifs</p>
+                    <p class="text-2xl font-black text-blue-900 mt-1" th:text="${contrats.size()}">1</p>
+                    <p class="text-xs text-gray-500 mt-1" th:text="${contrats[0].district}">District Tunis</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center text-xl">
+                    <i class="fas fa-bolt"></i>
+                </div>
+            </div>
+
+            <!-- Assistance STEG -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Centre d'Assistance</p>
+                    <p class="text-lg font-black text-gray-800 mt-1">71 341 311</p>
+                    <a href="/reclamations" class="text-xs text-blue-600 font-semibold hover:underline">Déposer réclamation →</a>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                    <i class="fas fa-phone-alt"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Middle Section: Graphiques & Données Compteurs -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+            
+            <!-- Graphique d'historique de consommations (Chart.js) -->
+            <div class="lg:col-span-2 bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-800">Historique des Consommations Mensuelles</h2>
+                        <p class="text-xs text-gray-500">Évolution de la consommation en Électricité (kWh) et Gaz Naturel (m³)</p>
+                    </div>
+                    <span class="px-3 py-1 bg-blue-50 text-blue-700 font-bold rounded-lg text-xs">Année 2026</span>
+                </div>
+                <div class="h-72">
+                    <canvas id="consoChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Données Compteur & Contrat Card -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-id-card text-blue-700 mr-2"></i> Mon Abonnement
+                </h2>
+                <div th:each="c : ${contrats}" class="space-y-3">
+                    <div class="p-3.5 bg-gray-50 rounded-2xl">
+                        <span class="text-xs font-semibold text-gray-400 block uppercase">N° de Contrat</span>
+                        <span class="font-bold text-blue-900 font-mono text-base" th:text="${c.numeroContrat}">CT-782194</span>
+                    </div>
+                    <div class="p-3.5 bg-gray-50 rounded-2xl">
+                        <span class="text-xs font-semibold text-gray-400 block uppercase">Adresse de consommation</span>
+                        <span class="font-medium text-gray-800 text-sm" th:text="${c.adresseConsommation}">Avenue Habib Bourguiba, Tunis</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="p-3 bg-blue-50/50 rounded-2xl border border-blue-100">
+                            <span class="text-xs font-semibold text-blue-700 block">Compteur Élec</span>
+                            <span class="font-bold text-gray-800 font-mono text-sm" th:text="${c.numeroCompteurElectricite}">ELEC-1029</span>
+                        </div>
+                        <div class="p-3 bg-amber-50/50 rounded-2xl border border-amber-100">
+                            <span class="text-xs font-semibold text-amber-700 block">Compteur Gaz</span>
+                            <span class="font-bold text-gray-800 font-mono text-sm" th:text="${c.numeroCompteurGaz}">GAZ-8412</span>
+                        </div>
+                    </div>
+                    <div class="p-3.5 bg-gray-50 rounded-2xl flex justify-between items-center text-xs">
+                        <span class="text-gray-500">Puissance Souscrite:</span>
+                        <span class="font-bold text-gray-800" th:text="${c.puissanceSouscriteKva + ' kVA (Basse Tension)'}">5 kVA</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dernières Factures Table -->
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">Dernières Factures Émises</h2>
+                    <p class="text-xs text-gray-500">Consultez, téléchargez en PDF ou réglez vos factures récentes</p>
+                </div>
+                <a href="/factures" class="text-sm font-bold text-blue-700 hover:underline">Voir toutes les factures →</a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-200 text-xs font-bold text-gray-400 uppercase">
+                            <th class="py-3 px-4">N° Facture</th>
+                            <th class="py-3 px-4">Période</th>
+                            <th class="py-3 px-4">Date Limite</th>
+                            <th class="py-3 px-4">Montant TTC</th>
+                            <th class="py-3 px-4">Statut</th>
+                            <th class="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-sm">
+                        <tr th:each="f : ${factures}" class="hover:bg-gray-50 transition">
+                            <td class="py-4 px-4 font-mono font-bold text-blue-900" th:text="${f.numeroFacture}">FAC-2026-001</td>
+                            <td class="py-4 px-4 font-medium" th:text="${f.periodeFacturee}">Juin - Juillet</td>
+                            <td class="py-4 px-4 text-gray-500" th:text="${f.dateEcheance}">2026-08-15</td>
+                            <td class="py-4 px-4 font-black text-gray-900" th:text="${f.montantTotalTTC + ' DT'}">142.500 DT</td>
+                            <td class="py-4 px-4">
+                                <span th:if="${f.statut.name() == 'PAYEE'}" class="px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700">
+                                    <i class="fas fa-check mr-1"></i> Payée
+                                </span>
+                                <span th:if="${f.statut.name() == 'EN_ATTENTE'}" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                                    <i class="fas fa-clock mr-1"></i> En attente
+                                </span>
+                                <span th:if="${f.statut.name() == 'EN_RETARD'}" class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+                                    <i class="fas fa-exclamation mr-1"></i> En retard
+                                </span>
+                            </td>
+                            <td class="py-4 px-4 text-right space-x-2">
+                                <a th:href="@{'/factures/' + ${f.idFacture} + '/pdf'}" target="_blank"
+                                   class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl text-xs transition inline-flex items-center">
+                                    <i class="fas fa-file-pdf text-red-500 mr-1.5"></i> PDF
+                                </a>
+                                <form th:if="${f.statut.name() != 'PAYEE'}" th:action="@{'/factures/' + ${f.idFacture} + '/payer'}" method="POST" class="inline">
+                                    <button type="submit" class="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-xs transition inline-flex items-center shadow-sm">
+                                        <i class="fas fa-credit-card mr-1.5"></i> Payer
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Chatbot Widget (Assistant STEG) -->
+    <div id="chatbot-container" class="fixed bottom-6 right-6 z-50">
+        <!-- Chat trigger button -->
+        <button onclick="toggleChat()" class="w-14 h-14 bg-gradient-to-r from-blue-700 to-indigo-700 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-105 transition duration-200">
+            <i class="fas fa-robot text-2xl"></i>
+        </button>
+
+        <!-- Chat popup window -->
+        <div id="chat-window" class="hidden absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-3xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden" style="height: 480px;">
+            <div class="bg-blue-900 text-white p-4 flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 rounded-full bg-blue-700 flex items-center justify-center">
+                        <i class="fas fa-robot text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm">Assistant STEG</h3>
+                        <p class="text-xs text-blue-200">Conseiller virtuel en ligne</p>
+                    </div>
+                </div>
+                <button onclick="toggleChat()" class="text-white/80 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+
+            <!-- Messages list -->
+            <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-gray-50 text-sm">
+                <div class="bg-blue-100 text-blue-900 p-3 rounded-2xl rounded-tl-none max-w-[85%] shadow-sm">
+                    Bonjour ! Je suis l'Assistant e-STEG. Comment puis-je vous aider aujourd'hui concernant vos factures ou tarifs ?
+                </div>
+            </div>
+
+            <!-- Chat input -->
+            <div class="p-3 bg-white border-t border-gray-100 flex space-x-2">
+                <input type="text" id="chat-input" placeholder="Posez une question..." 
+                       class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-600 outline-none"
+                       onkeypress="if(event.key === 'Enter') envoyerMessage()">
+                <button onclick="envoyerMessage()" class="px-3 py-2 bg-blue-700 text-white rounded-xl text-xs font-bold hover:bg-blue-800">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js Setup Script -->
+    <script th:inline="javascript">
+        const ctx = document.getElementById('consoChart').getContext('2d');
+        const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct'];
+        const elecData = [240, 210, 190, 230, 280, 340, 420, 450, 310, 260];
+        const gazData = [80, 75, 60, 45, 30, 25, 20, 18, 28, 42];
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [
+                    {
+                        label: 'Électricité (kWh)',
+                        data: elecData,
+                        borderColor: '#0d47a1',
+                        backgroundColor: 'rgba(13, 71, 161, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2.5
+                    },
+                    {
+                        label: 'Gaz Naturel (m³)',
+                        data: gazData,
+                        borderColor: '#d32f2f',
+                        backgroundColor: 'rgba(211, 47, 47, 0.08)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2.5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        function toggleChat() {
+            const win = document.getElementById('chat-window');
+            win.classList.toggle('hidden');
+        }
+
+        async function envoyerMessage() {
+            const input = document.getElementById('chat-input');
+            const question = input.value.trim();
+            if (!question) return;
+
+            const chatMessages = document.getElementById('chat-messages');
+            
+            // Add user message
+            const userDiv = document.createElement('div');
+            userDiv.className = "bg-blue-700 text-white p-3 rounded-2xl rounded-tr-none max-w-[85%] ml-auto text-sm shadow-sm";
+            userDiv.innerText = question;
+            chatMessages.appendChild(userDiv);
+            input.value = '';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const res = await fetch('/api/assistant/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+                const data = await res.json();
+                
+                // Add bot response
+                const botDiv = document.createElement('div');
+                botDiv.className = "bg-white border border-gray-200 text-gray-800 p-3 rounded-2xl rounded-tl-none max-w-[85%] text-sm shadow-sm whitespace-pre-line";
+                botDiv.innerText = data.reponse;
+                chatMessages.appendChild(botDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>

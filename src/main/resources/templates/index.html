@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espace Client e-STEG • Portail National de Paiement &amp; Gestion des Factures</title>
+    <!-- Tailwind CSS CDN for modern responsive UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0d47a1 0%, #1565c0 50%, #1e88e5 100%);
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .steg-flame-blue {
+            fill: #0d47a1;
+        }
+        .steg-flame-red {
+            fill: #d32f2f;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <!-- Card Container (Exactly matches the user's uploaded photo) -->
+    <div class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 max-w-lg w-full text-center transition-all duration-300">
+        
+        <!-- STEG Logo -->
+        <div class="flex justify-center items-center mb-6">
+            <svg class="w-24 h-24" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Blue flame body -->
+                <path d="M48 15 C30 35, 15 55, 18 72 C21 86, 36 94, 52 92 C38 90, 27 78, 30 65 C33 50, 48 30, 48 15 Z" fill="#0d47a1"/>
+                <path d="M46 70 C42 84, 58 92, 70 85 C60 88, 48 82, 48 72 C48 64, 53 58, 55 50 C50 56, 47 62, 46 70 Z" fill="#1976d2"/>
+                <!-- Red flame accent -->
+                <path d="M54 22 C51 32, 58 45, 60 55 C62 65, 56 75, 52 82 C58 75, 66 65, 64 50 C62 38, 56 28, 54 22 Z" fill="#d32f2f"/>
+                <path d="M60 22 C57 28, 59 34, 62 38 C60 34, 59 28, 60 22 Z" fill="#e53935"/>
+            </svg>
+            <div class="ml-4 text-left">
+                <div class="text-base font-bold text-gray-800 leading-tight">Société Tunisienne</div>
+                <div class="text-xs font-semibold text-gray-600">de l'Électricité et du Gaz</div>
+            </div>
+        </div>
+
+        <!-- Main Titles matching photo -->
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight mb-2">
+            Espace Client e-STEG
+        </h1>
+        <p class="text-gray-500 font-medium text-sm sm:text-base mb-8">
+            Portail National de Paiement &amp; Gestion des Factures
+        </p>
+
+        <!-- Flash messages -->
+        <div th:if="${error}" class="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm text-left flex items-start">
+            <i class="fas fa-exclamation-circle mt-0.5 mr-2 flex-shrink-0"></i>
+            <span th:text="${error}"></span>
+        </div>
+        <div th:if="${success}" class="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm text-left flex items-start">
+            <i class="fas fa-check-circle mt-0.5 mr-2 flex-shrink-0"></i>
+            <span th:text="${success}"></span>
+        </div>
+
+        <!-- Primary Action Buttons (matching photo) -->
+        <div id="btn-group" class="grid grid-cols-2 gap-4 mb-6">
+            <button onclick="showLogin()" class="w-full py-3.5 px-6 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-semibold shadow-md hover:shadow-lg transition duration-200 flex items-center justify-center">
+                <i class="fas fa-sign-in-alt mr-2"></i> Connexion
+            </button>
+            <button onclick="showRegister()" class="w-full py-3.5 px-6 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold border border-gray-300 transition duration-200 flex items-center justify-center">
+                <i class="fas fa-user-plus mr-2"></i> Créer un Compte
+            </button>
+        </div>
+
+        <!-- Quick Demo Login Pill -->
+        <div class="mb-6 p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 text-left">
+            <span class="font-bold"><i class="fas fa-info-circle mr-1"></i> Compte de démonstration rapide :</span><br>
+            Email: <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200">mohamed.trabelsi@email.tn</code> / Mot de passe: <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200">steg2026</code>
+            <button type="button" onclick="fillDemo()" class="mt-2 block w-full text-center py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Remplir automatiquement</button>
+        </div>
+
+        <!-- Connexion Form Panel -->
+        <div id="login-form-panel" class="text-left">
+            <div class="border-t border-gray-100 pt-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-lock text-blue-700 mr-2"></i> Connexion à votre compte
+                </h2>
+                <form action="/login" method="POST" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Adresse E-mail</label>
+                        <div class="relative">
+                            <i class="fas fa-envelope absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
+                            <input type="email" id="login-email" name="email" required placeholder="nom@exemple.tn" 
+                                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Mot de passe</label>
+                        <div class="relative">
+                            <i class="fas fa-key absolute left-3.5 top-3.5 text-gray-400 text-sm"></i>
+                            <input type="password" id="login-password" name="motDePasse" required placeholder="••••••••" 
+                                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-sm transition">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-md transition duration-200">
+                        Accéder à mon Espace Client
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Inscription Form Panel -->
+        <div id="register-form-panel" class="text-left hidden">
+            <div class="border-t border-gray-100 pt-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-user-plus text-blue-700 mr-2"></i> Créer votre compte abonné e-STEG
+                </h2>
+                <form action="/register" method="POST" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Nom</label>
+                            <input type="text" name="nom" required placeholder="Ben Salem" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Prénom</label>
+                            <input type="text" name="prenom" required placeholder="Ahmed" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Numéro CIN (Carte d'Identité)</label>
+                        <input type="text" name="cin" required placeholder="08945123" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Adresse E-mail</label>
+                        <input type="email" name="email" required placeholder="ahmed@email.tn" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Téléphone</label>
+                        <input type="tel" name="telephone" required placeholder="98 123 456" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Mot de passe</label>
+                        <input type="password" name="motDePasse" required placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">District STEG</label>
+                        <select name="district" class="w-full px-3 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-600 text-sm outline-none">
+                            <option value="District Tunis Ville">District Tunis Ville</option>
+                            <option value="District Ariana">District Ariana</option>
+                            <option value="District Sousse">District Sousse</option>
+                            <option value="District Sfax">District Sfax</option>
+                            <option value="District Nabeul">District Nabeul</option>
+                            <option value="District Bizerte">District Bizerte</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full mt-2 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl shadow-md transition duration-200">
+                        Valider mon Inscription
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Footer Notice -->
+        <div class="mt-8 pt-4 border-t border-gray-100 text-xs text-gray-400">
+            © 2026 Société Tunisienne de l'Électricité et du Gaz. Tous droits réservés.<br>
+            Assistance technique : 71 341 311
+        </div>
+    </div>
+
+    <script>
+        function showLogin() {
+            document.getElementById('login-form-panel').classList.remove('hidden');
+            document.getElementById('register-form-panel').classList.add('hidden');
+        }
+        function showRegister() {
+            document.getElementById('register-form-panel').classList.remove('hidden');
+            document.getElementById('login-form-panel').classList.add('hidden');
+        }
+        function fillDemo() {
+            showLogin();
+            document.getElementById('login-email').value = 'mohamed.trabelsi@email.tn';
+            document.getElementById('login-password').value = 'steg2026';
+        }
+
+        // Handle URL parameters ?action=register
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('action') === 'register') {
+            showRegister();
+        }
+    </script>
+</body>
+</html>
